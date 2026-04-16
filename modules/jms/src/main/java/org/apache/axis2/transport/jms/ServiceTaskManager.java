@@ -786,6 +786,12 @@ public class ServiceTaskManager {
                             "retries before exponential sleep!");
                 }
                 logError("Error receiving message for service : " + serviceName, e);
+                // Close the consumer and session so they are recreated on the next poll.
+                // This handles cases where the JMS session is left in an invalid state
+                // (e.g. TransactionRolledBackException from WebLogic transaction timeout),
+                // preventing an infinite error loop on a stale session.
+                closeConsumer(true);
+                closeSession(true);
             }
             return null;
         }
